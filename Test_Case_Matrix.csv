@@ -1,0 +1,13 @@
+Case,Command,Expected HTTP,Expected new receipts,Actual HTTP,Actual receipt delta,Timestamp,Result,Evidence
+valid,python sign_and_send.py valid,200,1,200,1,2026-12-02T04:57:15.523Z,PASS,testing_logs.txt section [valid]
+duplicate,python sign_and_send.py duplicate,200,0,200,0,2026-12-02T04:57:15.870Z,PASS,testing_logs.txt section [duplicate]
+bad_signature,python sign_and_send.py bad_signature,401,0,401,0,2026-12-02T04:57:16.209Z,PASS,testing_logs.txt section [bad_signature]
+stale,python sign_and_send.py stale,401,0,401,0,2026-12-02T04:57:16.526Z,PASS,testing_logs.txt section [stale]
+future,python sign_and_send.py future,401,0,401,0,2026-12-02T04:57:16.855Z,PASS,testing_logs.txt section [future]
+malformed,python sign_and_send.py malformed,400,0,400,0,2026-12-02T04:57:17.166Z,PASS,testing_logs.txt section [malformed]
+wrong_type,python sign_and_send.py wrong_type,200,0,200,0,2026-12-02T04:57:17.485Z,PASS,testing_logs.txt section [wrong_type]
+unpaid,python sign_and_send.py unpaid,422,0,422,0,2026-12-02T04:57:17.883Z,PASS,testing_logs.txt section [unpaid]
+mismatch,python sign_and_send.py mismatch,422,0,422,0,2026-12-02T04:57:18.204Z,PASS,testing_logs.txt section [mismatch]
+missing,python sign_and_send.py missing,400,0,400,0,2026-12-02T04:57:18.537Z,PASS,testing_logs.txt section [missing]
+receiver_failure,python sign_and_send.py receiver_failure,502,0,502,0,2026-12-02T04:57:18.870Z,PASS,testing_logs.txt section [receiver_failure]
+timeout,python sign_and_send.py timeout,504,0,504,0,2026-12-02T04:57:21.241Z,PASS,testing_logs.txt section [timeout]

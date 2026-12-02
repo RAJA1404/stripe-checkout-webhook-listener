@@ -1,0 +1,134 @@
+# testing_logs.txt - actual run output (local fixtures only; no live Stripe payments)
+# Run started 2026-12-02T04:57:15.083Z
+# Secrets/tokens are not printed by any tool and are not present in this file.
+
+[valid]
+  command : python sign_and_send.py valid
+  time    : 2026-12-02T04:57:15.523Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 200 {"status": "forwarded", "event_id": "evt_local_001"}
+  expected: HTTP 200, new receipts 1
+  receipts.jsonl delta: 1
+  receipt : {"received_at": 1796187435.5094614, "notification": {"session_id": "cs_local_001", "customer_email": "contact1@example.invalid", "amount_total": 15000, "currency": "inr"}}
+  result  : PASS
+
+[duplicate]
+  command : python sign_and_send.py duplicate
+  time    : 2026-12-02T04:57:15.870Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 200 {"status": "duplicate", "event_id": "evt_local_001"}
+  expected: HTTP 200, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[bad_signature]
+  command : python sign_and_send.py bad_signature
+  time    : 2026-12-02T04:57:16.209Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 401 {"error": "invalid signature", "detail": "signature mismatch"}
+  expected: HTTP 401, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[stale]
+  command : python sign_and_send.py stale
+  time    : 2026-12-02T04:57:16.526Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 401 {"error": "invalid signature", "detail": "timestamp outside tolerance"}
+  expected: HTTP 401, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[future]
+  command : python sign_and_send.py future
+  time    : 2026-12-02T04:57:16.855Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 401 {"error": "invalid signature", "detail": "timestamp outside tolerance"}
+  expected: HTTP 401, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[malformed]
+  command : python sign_and_send.py malformed
+  time    : 2026-12-02T04:57:17.166Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 400 {"error": "malformed JSON"}
+  expected: HTTP 400, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[wrong_type]
+  command : python sign_and_send.py wrong_type
+  time    : 2026-12-02T04:57:17.485Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 200 {"status": "ignored", "type": "checkout.session.expired"}
+  expected: HTTP 200, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[unpaid]
+  command : python sign_and_send.py unpaid
+  time    : 2026-12-02T04:57:17.883Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 422 {"error": "payment not completed", "payment_status": "unpaid"}
+  expected: HTTP 422, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[mismatch]
+  command : python sign_and_send.py mismatch
+  time    : 2026-12-02T04:57:18.204Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 422 {"error": "reference mismatch", "session_id": "cs_local_001"}
+  expected: HTTP 422, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[missing]
+  command : python sign_and_send.py missing
+  time    : 2026-12-02T04:57:18.537Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 400 {"error": "missing or invalid field", "field": "currency"}
+  expected: HTTP 400, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[receiver_failure]
+  command : python sign_and_send.py receiver_failure
+  time    : 2026-12-02T04:57:18.870Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 502 {"error": "forwarding failed", "detail": "receiver returned HTTP 503"}
+  expected: HTTP 502, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+[timeout]
+  command : python sign_and_send.py timeout
+  time    : 2026-12-02T04:57:21.241Z
+  request : POST http://127.0.0.1:8765/webhook (Stripe-Signature header redacted)
+  response: HTTP 504 {"error": "forwarding failed", "detail": "receiver timed out"}
+  expected: HTTP 504, new receipts 0
+  receipts.jsonl delta: 0
+  result  : PASS
+
+# Summary: 12/12 cases passed
+
+# ---- Optional retry regression (run after the 12 cases) ----
+[retry:receiver_failure]
+  command : python sign_and_send.py receiver_failure --retry
+  time    : 2026-12-02T04:57:27.613Z
+  response: HTTP 200 {"status": "forwarded", "event_id": "evt_local_002_receiver_failure"}
+  receipts.jsonl delta: 1
+  receipt : {"received_at": 1796187447.6041372, "notification": {"session_id": "cs_local_002", "customer_email": "contact2@example.invalid", "amount_total": 30000, "currency": "inr"}}
+  expected: HTTP 200 and 1 new receipt (failed event was not marked completed)
+  result  : PASS
+
+[retry:timeout]
+  command : python sign_and_send.py timeout --retry
+  time    : 2026-12-02T04:57:27.969Z
+  response: HTTP 200 {"status": "forwarded", "event_id": "evt_local_003_timeout"}
+  receipts.jsonl delta: 1
+  receipt : {"received_at": 1796187447.958455, "notification": {"session_id": "cs_local_003", "customer_email": "contact3@example.invalid", "amount_total": 45000, "currency": "inr"}}
+  expected: HTTP 200 and 1 new receipt (failed event was not marked completed)
+  result  : PASS
+
